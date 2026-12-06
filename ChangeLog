@@ -103,12 +103,16 @@
 * plot.cgamm is debugged. 
 
 1.32
-* remove the ShapeSelect function using GA; remove: in.or.out, shapes, best.fit; get ready to add shapeselect function using stepwise method
-* allow extrapolation in predict.cgam and predict.cgamm
+* remove the ShapeSelect function using GA; remove: in.or.out, shapes, best.fit; get ready to add shapeselect function using stepwise method.
+* allow extrapolation in predict.cgam and predict.cgamm.
 
 1.33
-* use qt to compute mult in predict.cgam 
+* use qt to compute mult in predict.cgam.
 
 1.34
 * add shapeselect. In shapeselect.R, the function for selecting penalty term is .search_ps_sel. It has different arguments than .search_ps used in testpar.R
 * let the default cgam.cores to be 2L to avoid hanging problem in shapeselect. users can change this by  options(cgam.cores = 4L).
+
+1.35
+* parallel computing is the default in shapeselect and testpar.
+* search the penalty term in testpar on the logarithm scale -> more stable

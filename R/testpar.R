@@ -10,7 +10,7 @@
 #' @param ps User-defined penalty term. If \code{NULL}, optimal values are estimated.
 #' @param edfu User-defined unconstrained effective degrees of freedom. 
 #' @param nsim Number of simulations to perform to get the mixture distribution of the test statistic. (default is 1000).
-#' @param multicore Logical. Whether to enable parallel computation. The default uses global option \code{cgam.parallel}, which is FALSE.
+#' @param multicore Logical. Whether to enable parallel computation. The default uses global option \code{cgam.parallel}, which is TRUE.
 #' @param method A character string (default is \code{"testpar.fit"}), currently unused.
 #' @param arp Logical. If \code{TRUE}, uses autoregressive structure estimation.
 #' @param p Integer vector or value specifying AR(p) order. Ignored if \code{arp = FALSE}.
@@ -304,12 +304,16 @@ testpar <- function(formula0, formula, data, family = gaussian(link = "identity"
           #attr(X[[ix]], "parametric") <- "linear"
           attr(X[[ix]], "parametric") <- parametric[ix]
         }
+        #new: 11/30/2026
+        attr(X[[ix]], "numknots") <- attr(x[, ix], "numknots")
       }
       if(add_or_wps[ix] == "warp"){
         attr(X[[ix]], "type")  <- "monotone_plane"
         #temp
         attr(X[[ix]], "parametric") <- parametric[ix]
         #print (parametric[ix])
+        #new: 11/30/2026
+        attr(X[[ix]], "numknots") <- attr(x[, ix], "numknots")
       } 
       type[ix] <- attr(X[[ix]], "type")
     }
@@ -449,8 +453,14 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
       if(parametric == "cubic" & type == "convex"){#otherwise give a warning
         use_constreg = TRUE
       }
-      #nkts = mult * switch(type, monotone = trunc(n1^(1/5)) + 6, convex = trunc(n1^(1/7)) + 6)
-      nkts = mult * switch(type, monotone = trunc(n1^(1/7)) + 6, convex = trunc(n1^(1/9)) + 6)
+      #nkts = mult * switch(type, monotone = trunc(n1^(1/5)) + 6, convex = trunc(n1^(1/7)) + 6) #old
+      
+      #new: 11/30/2026
+      nkts = attr(x, "numknots")
+      if(nkts == 0) {
+        nkts = mult * switch(type, monotone = trunc(n1^(1/7)) + 7, convex = trunc(n1^(1/9)) + 8)
+      }
+      
       if(space == "Q"){
         kts = quantile(xu, probs = seq(0, 1, length = nkts), names = FALSE)
       }
@@ -542,8 +552,16 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
       x2 = x[, 2]
       xu1 = unique(x1)
       xu2 = unique(x2)
-      m1 = round(5*n^(1/6))
-      m2 = round(5*n^(1/6))
+      #new: 11/30/2026
+      numknots = attr(x, "numknots")
+      if(any(numknots[1] == 0L)){
+        m1 = round(5*n^(1/6)) #old
+        m2 = round(5*n^(1/6)) #old 
+      } else {
+        m1 = numknots[1]
+        m2 = numknots[2]
+      }
+    
       x1sc = (x1 - min(x1)) / (max(x1) - min(x1))
       x2sc = (x2 - min(x2)) / (max(x2) - min(x2))
       if(parametric == "linear"){
@@ -656,11 +674,22 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
   #new:
   qv0 = crossprod(dd)
 
-  use_parallel = isTRUE(getOption("cgam.parallel", FALSE))
+  #use_parallel = isTRUE(getOption("cgam.parallel", FALSE))
   #decide how many cores to use
   cores = 1
-  if(use_parallel){
-    cores = min(4, getOption("cgam.parallel", parallel::detectCores(logical = FALSE) - 1))
+  if(multicore){
+    #new: learn from shapeselect
+    ncores <- parallel::detectCores(logical = FALSE)
+    cores_avail <- if (is.na(ncores)) 1L else ncores
+    #let the user maker changes about how many cores
+    #default = 2
+    user_cores <- .get_cgam_option("cores")
+    if (!is.numeric(user_cores) || user_cores < 1L) {
+      stop("'cgam.cores' must be a positive integer.")
+    }
+    user_cores <- as.integer(user_cores)
+    cores <- min(user_cores, cores_avail)
+    #cores = min(4, getOption("cgam.parallel", parallel::detectCores(logical = FALSE) - 1))
   }
   #detect OS platform
   is_windows = .Platform$OS.type == "windows"
@@ -672,7 +701,14 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
     edfu = sum(edfu_vec)
     edfu_grid = c(edfu-1, edfu, edfu + (1:2) * 3)
     if(is.null(lams)){
-      lams = sapply(edfu_grid, function(e){uniroot(f = .search_ps, qv0 = qv0, dv = dv, dd = dd, edfu = e, interval = c(1e-10, 2e+2), tol=1e-6)$root})
+      #lams = sapply(edfu_grid, function(e){uniroot(f = .search_ps, qv0 = qv0, dv = dv, dd = dd, edfu = e, interval = c(1e-10, 2e+2), tol=1e-6)$root})
+      #new: 11/30/2026. search on the log-scale
+      log_lams = sapply(edfu_grid, function(e) {
+        log_lam = uniroot(f = function(log_lam) {
+          .search_ps(exp(log_lam), qv0 = qv0, dv = dv, dd = dd, edfu = e)}, interval = log(c(1e-10, 2e2)), tol = 1e-6)$root
+      })
+      lams = exp(log_lams)
+      
       lams = c(1e-3, rev(lams))
       if(arp){
         #test!
@@ -726,7 +762,11 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
           dm_ic = dmat_lst[[ic]]
           dv_ic = crossprod(dm_ic)
           #psi = uniroot(f = .search_ps, qv0 = qv0_ic, dv = dv_ic, dd = dd_ic, edfu = edfu[ic], interval = c(1e-10, 2e+2), tol = .Machine$double.eps^0.32)$root
-          psi = uniroot(f = .search_ps, qv0 = qv0_ic, dv = dv_ic, dd = dd_ic, edfu = edfu[ic], interval = c(1e-10, 2e+2), tol=1e-6)$root
+          #psi = uniroot(f = .search_ps, qv0 = qv0_ic, dv = dv_ic, dd = dd_ic, edfu = edfu[ic], interval = c(1e-10, 2e+2), tol=1e-6)$root
+          #new: 11/30/2026
+          log_psi = uniroot(f = function(log_lam){
+                .search_ps(exp(log_lam), qv0 = qv0_ic, dv = dv_ic, dd = dd_ic, edfu = edfu[ic])}, interval = log(c(1e-10, 2e2)), tol = 1e-6)$root
+          psi = exp(log_psi)
           ps = c(ps, psi)
         }
         #ps = sapply(1:capl, function(ic)uniroot(f = .search_ps, qv0 = crossprod(dd_lst[[ic]]), dv = crossprod(dmat_lst[[ic]]), dd = dd_lst[[ic]], edfu = edfu[ic], interval = c(1e-10, 2e+2), tol = .Machine$double.eps^0.32)$root)
@@ -864,7 +904,7 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
   #temp
   #test!
   bval = round(bval, 7)
-  sm=1e-7
+  sm = 1e-7
   #sm = 1e-10
   if (bval > sm & nsim > 0) {
     if (multicore) {
@@ -963,6 +1003,7 @@ testpar.fit = function(X, y, zmat = NULL, family = gaussian(link="identity"),
   }
   rslt = list(pval = pval, bval = bval, knots = kts, k1=k1, k2=k2, bmat = dd, wmat = wmat, dmat = dmat, ps = ps,
               xm0 = xm0, x1m = x1m, amat = amat, awmat = awmat, face = face, etahat = etahat, etahat0 = etahat0,
+              muhat = family$linkinv(etahat), muhat0 = family$linkinv(etahat0),
               etahat0_surf = etahat0_surf, etahat_surf = etahat_surf, muhat0_surf = muhat0_surf, muhat_surf = muhat_surf,
               sighat = sighat, edf = edf, edfu = edfu_use, lams = lams, gcvs = gcvs, edfs = edfs, ahatl = ahatl, ahatc = ahatc,
               phi = phi1, covmat = covmat, covmat_inv = covmat_inv, etacomps = etacomps, p_optim = p_optim, kts_lst = kts_lst, 

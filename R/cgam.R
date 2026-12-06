@@ -2783,7 +2783,9 @@ makedelta = function(x, sh, numknots = 0, knots = 0, space = "E", suppre = FALSE
         } else {
           #k = trunc(n1^(1/7)) + 6
           #new: 2026; follow the convergence rate in the paper
-          k = trunc(n1^(1/9)) + 6
+          k = trunc(n1^(1/9)) + 6 + 2
+          print (k)
+          
         }
       }
       if (space == "Q") {
@@ -2836,7 +2838,7 @@ makedelta = function(x, sh, numknots = 0, knots = 0, space = "E", suppre = FALSE
       #ms = amat_ans$ms
       
       nt = length(t)
-      amat = iSpline(x, knots = t[-c(1, nt)], Boundary.knots = c(t[1], t[nt]), degree = 1, scale=FALSE)
+      amat = iSpline(x, knots = t[-c(1, nt)], Boundary.knots = c(t[1], t[nt]), degree = 1, scale = FALSE)
       # #cat('use splines2!', '\n')
       #test!
       amat = unclass(amat)
@@ -2866,7 +2868,7 @@ makedelta = function(x, sh, numknots = 0, knots = 0, space = "E", suppre = FALSE
       #ms = amat_ans$ms
       
       nt = length(t)
-      amat = -iSpline(x, knots = t[-c(1, nt)], Boundary.knots = c(t[1], t[nt]), degree = 1, scale=FALSE)
+      amat = -iSpline(x, knots = t[-c(1, nt)], Boundary.knots = c(t[1], t[nt]), degree = 1, scale = FALSE)
       #cat('use splines2!', '\n')
       #test!
       amat = unclass(amat)

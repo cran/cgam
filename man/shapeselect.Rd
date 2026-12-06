@@ -13,7 +13,7 @@ shapeselect(
   boundary.knots = NULL,
   nsim = 500,
   pnt = TRUE,
-  parallel = FALSE,
+  parallel = TRUE,
   user_edfus = NULL,
   scale.method = c("minmax", "zscore", "none"),
   set4 = FALSE,
@@ -57,7 +57,7 @@ degrees of freedom in the CBIC calculation at each selection step.}
 \item{pnt}{Logical; if \code{TRUE}, include penalty-related calculations during
 model fitting. The default is \code{TRUE}.}
 
-\item{parallel}{Logical. Whether to enable parallel computation. The default is FALSE.
+\item{parallel}{Logical. Whether to enable parallel computation. The default is TRUE.
 If parallel is TRUE, then the default number of cores = 2.
 To use a different number of cores for example, to use 4 cores, run: options(cgam.cores = 4L)}
 
@@ -126,6 +126,7 @@ a set of allowable shapes (depending on \code{types}). At each step it selects t
 combination that improves the chosen information criterion.
 }
 \examples{
+\dontrun{
 # Example 1: gaussian response, two numeric predictors, unpenalized
 library(MASS)
 data("Rubber", package = "MASS")
@@ -141,6 +142,7 @@ plot(ans)
 xtest <- data.frame(hard = mean(Rubber$hard), tens = mean(Rubber$tens))
 pfit <- predict(ans, xtest, type = "response")$fit
 
+
 # Example 2: binomial response, one nominal predictor and six numeric predictors, penalized 
 # each numeric predictor has 4 shape options
 data(Pima.tr, package = "MASS")
@@ -155,7 +157,7 @@ y <- as.integer(df$type == "Yes")
 xmat <- df[, 1:7, drop = FALSE]
 
 # Default nsim = 500
-\dontrun{
+
 ans <- shapeselect(xmat, y, types = c("nom", rep("num", 6)), family = "binomial",
   nsim = 200, pnt = TRUE, set4 = TRUE)
 

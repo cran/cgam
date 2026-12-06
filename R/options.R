@@ -3,7 +3,7 @@
   ncores <- parallel::detectCores(logical = FALSE)
   
   op.cgam <- list(
-    cgam.parallel = FALSE,
+    cgam.parallel = TRUE,
     cgam.cores = if (is.na(ncores)) 1L else 2L #max(1L, ncores - 1L)
   )
 

@@ -1,8 +1,8 @@
 Package: cgam
 Type: Package
 Title: Constrained Generalized Additive Model
-Version: 1.34
-Date: 2026-11-14
+Version: 1.35
+Date: 2026-12-6
 Authors@R: c(
     person("Mary", "Meyer", email = "meyer@stat.colostate.edu", role = "aut"),
     person("Xiyue", "Liao", email = "xliao@sdsu.edu", role = c("aut", "cre"), comment = c(ORCID = "0000-0002-4508-9219")))
@@ -15,9 +15,9 @@ NeedsCompilation: no
 Suggests: roxygen2, patchwork, glmnet
 ByteCompile: true
 Config/roxygen2/version: 8.1.1
-Packaged: 2026-11-15 00:17:58 UTC; xliao
+Packaged: 2026-12-06 20:27:08 UTC; xliao
 Author: Mary Meyer [aut],
   Xiyue Liao [aut, cre] (ORCID: <https://orcid.org/0000-0002-4508-9219>)
 Maintainer: Xiyue Liao <xliao@sdsu.edu>
 Repository: CRAN
-Date/Publication: 2026-11-15 09:10:02 UTC
+Date/Publication: 2026-12-06 21:40:02 UTC
